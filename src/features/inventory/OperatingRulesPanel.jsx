@@ -38,7 +38,7 @@ export default function OperatingRulesPanel() {
   return <Card title="Quy tắc vận hành">
     <Alert type="info" showIcon style={{ marginBottom: 16 }}
       message="Ngưỡng ảnh và bảo hành được hệ thống kiểm tra khi ghi nhận."
-      description="Các trường kinh doanh, thuế và hóa đơn điện tử là thông tin cấu hình; hệ thống chưa tự tính thuế hoặc phát hành hóa đơn điện tử từ các trường này." />
+      description="Quản lý cùng người phụ trách kế toán cần xác nhận loại hình kinh doanh, phương pháp thuế và đơn vị hóa đơn điện tử trước khi vận hành. Các trường này chỉ lưu thông tin cấu hình; hệ thống chưa tự tính thuế hoặc phát hành hóa đơn điện tử." />
     {loadError && <Alert type="error" showIcon style={{ marginBottom: 16 }} message={loadError}
       action={<Button size="small" onClick={load}>Thử lại</Button>} />}
     <Form form={form} layout="vertical" onFinish={save}>

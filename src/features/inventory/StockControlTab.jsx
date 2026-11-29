@@ -219,7 +219,7 @@ export default function StockControlTab() {
   return <Space direction="vertical" style={{ width: '100%' }}>
     <Alert type="info" showIcon
       message="Kiểm kê và cách ly vật tư có người lập, người duyệt riêng"
-      description="Kiểm kê yêu cầu nhập đủ mọi dòng tồn của kho. Hàng lỗi được cách ly, kiểm tra, tải ảnh và biên bản; quản lý duyệt trước khi nhập lại, thanh lý hoặc tiêu hủy." />
+      description="Quy trình này chỉ áp dụng cho linh kiện thuộc kho cửa hàng. Hàng lỗi được cách ly, kiểm tra, lưu ảnh và biên bản rồi quản lý duyệt xử lý. Thiết bị của khách không được thanh lý qua màn hình này; cần thỏa thuận và chứng cứ đồng ý riêng của chủ sở hữu." />
     {warehouseLoadError && <Alert type="error" showIcon message={warehouseLoadError} />}
     {loadError && <Alert type="error" showIcon message={loadError}
       action={<Button size="small" onClick={load}>Thử lại</Button>} />}

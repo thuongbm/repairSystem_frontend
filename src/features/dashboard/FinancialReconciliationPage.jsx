@@ -9,28 +9,24 @@ const money = (n) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
 
 export default function FinancialReconciliationPage() {
   const [form] = Form.useForm();
-  const [data, setData] = useState({ phieuNhap: [], hoaDonRa: [], congChoChi: [] });
-  const [jobs, setJobs] = useState([]);
+  const [data, setData] = useState({ phieuNhap: [], hoaDonRa: [], bangCong: [], tongHop: {}, tongSo: {} });
+  const [pages, setPages] = useState({ incoming: 1, outgoing: 1, pay: 1 });
   const [action, setAction] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [summaryError, setSummaryError] = useState('');
-  const [jobsError, setJobsError] = useState('');
   const load = useCallback(async () => {
     setLoading(true);
-    const [summary, work] = await Promise.allSettled([
-      api.getDoiSoatTaiChinhV3(), api.getCongViecSuaChuaV3(),
-    ]);
-    if (summary.status === 'fulfilled') {
-      setData(summary.value.data || { phieuNhap: [], hoaDonRa: [], congChoChi: [] });
+    try {
+      const result = await api.getDoiSoatTaiChinhV3({ phieuNhapPage: pages.incoming,
+        hoaDonRaPage: pages.outgoing, bangCongPage: pages.pay, pageSize: 10 });
+      setData(result.data || { phieuNhap: [], hoaDonRa: [], bangCong: [], tongHop: {}, tongSo: {} });
       setSummaryError('');
-    } else setSummaryError(`Không cập nhật được số liệu đối soát: ${errorText(summary.reason)}`);
-    if (work.status === 'fulfilled') {
-      setJobs(work.value.data || []);
-      setJobsError('');
-    } else setJobsError(`Không cập nhật được bảng công: ${errorText(work.reason)}`);
-    setLoading(false);
-  }, []);
+    } catch (error) {
+      setData({ phieuNhap: [], hoaDonRa: [], bangCong: [], tongHop: {}, tongSo: {} });
+      setSummaryError(`Không cập nhật được số liệu đối soát: ${errorText(error)}`);
+    } finally { setLoading(false); }
+  }, [pages]);
   useEffect(() => { Promise.resolve().then(load); }, [load]);
 
   const open = (kind, job) => {
@@ -50,8 +46,10 @@ export default function FinancialReconciliationPage() {
   };
   const receipts = data.phieuNhap || [];
   const invoices = data.hoaDonRa || [];
-  const proposed = jobs.filter((x) => x.congDeXuat != null && x.congDuyet == null);
-  const unpaid = jobs.filter((x) => x.congDuyet != null && !x.chiTraLuc);
+  const jobs = data.bangCong || [];
+  const totals = data.tongHop || {};
+  const rowCounts = data.tongSo || {};
+  const pageSize = 10;
 
   return <div>
     <div className="page-heading">
@@ -59,24 +57,30 @@ export default function FinancialReconciliationPage() {
         <span>Hóa đơn, công nợ và bảng công thợ</span></div>
       <Button onClick={load} loading={loading}>Làm mới</Button>
     </div>
+    <Alert type="info" showIcon style={{ marginBottom: 12 }}
+      message="Đối soát nội bộ trên toàn bộ dữ liệu"
+      description="Số liệu tổng hợp lấy từ toàn bộ hồ sơ; các bảng bên dưới hiển thị từng trang. Chứng từ điện tử, chi trả thực tế và khoản thu thanh lý vật tư vẫn cần đối chiếu với đơn vị phát hành, ngân hàng hoặc chứng từ tiền mặt." />
     {summaryError && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={summaryError} />}
-    {jobsError && <Alert type="error" showIcon style={{ marginBottom: 12 }} message={jobsError} />}
     <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-      <Col xs={12} md={6}><Card><Statistic title="Phiếu nhập thiếu hóa đơn" value={summaryError ? '—' : receipts.filter((x) => !x.hoaDon).length} /></Card></Col>
-      <Col xs={12} md={6}><Card><Statistic title="Hóa đơn đầu vào lệch" value={summaryError ? '—' : receipts.filter((x) => x.hoaDon?.trangThai === 'CHENH_LECH').length} /></Card></Col>
-      <Col xs={12} md={6}><Card><Statistic title="Hóa đơn ra thiếu chứng từ" value={summaryError ? '—' : invoices.filter((x) => !x.chungTu).length} /></Card></Col>
-      <Col xs={12} md={6}><Card><Statistic title="Công đã duyệt chưa chi" value={jobsError ? '—' : unpaid.length} /></Card></Col>
+      <Col xs={12} md={6}><Card><Statistic title="Phiếu nhập thiếu hóa đơn" value={summaryError ? '—' : totals.phieuNhapThieuHoaDon || 0} /></Card></Col>
+      <Col xs={12} md={6}><Card><Statistic title="Hóa đơn đầu vào lệch" value={summaryError ? '—' : totals.hoaDonDauVaoLech || 0} /></Card></Col>
+      <Col xs={12} md={6}><Card><Statistic title="Hóa đơn ra thiếu chứng từ" value={summaryError ? '—' : totals.hoaDonRaThieuChungTu || 0} /></Card></Col>
+      <Col xs={12} md={6}><Card><Statistic title="Công đã duyệt chưa chi" value={summaryError ? '—' : totals.congDaDuyetChuaChi || 0} /></Card></Col>
     </Row>
     <Tabs items={[
       { key: 'incoming', label: 'Nhập kho · hóa đơn vào', children: <Table size="small" loading={loading}
-        dataSource={receipts} rowKey="id" pagination={{ pageSize: 10 }} columns={[
+        dataSource={receipts} rowKey="id" pagination={{ current: pages.incoming, pageSize, showSizeChanger: false,
+          total: rowCounts.phieuNhap || 0,
+          onChange: (page) => setPages((p) => ({ ...p, incoming: page })) }} columns={[
           { title: 'Phiếu nhập', dataIndex: 'maPn' },
           { title: 'Số hóa đơn', render: (_, x) => x.hoaDon?.soHoaDon || 'Chưa ghi' },
           { title: 'Trạng thái', render: (_, x) => <StatusTag value={x.hoaDon?.trangThai || 'THIEU_HOA_DON'} /> },
           { title: 'Chênh lệch tiền hàng', render: (_, x) => x.hoaDon ? money(x.hoaDon.chenhLech) : '—' },
         ]} /> },
       { key: 'outgoing', label: 'Bán ra · công nợ', children: <Table size="small" loading={loading}
-        dataSource={invoices} rowKey="id" pagination={{ pageSize: 10 }} columns={[
+        dataSource={invoices} rowKey="id" pagination={{ current: pages.outgoing, pageSize, showSizeChanger: false,
+          total: rowCounts.hoaDonRa || 0,
+          onChange: (page) => setPages((p) => ({ ...p, outgoing: page })) }} columns={[
           { title: 'Hóa đơn nội bộ', dataIndex: 'maHd' },
           { title: 'Tổng', dataIndex: 'tongThanhToan', render: money },
           { title: 'Đã thu', dataIndex: 'daThu', render: money },
@@ -85,8 +89,10 @@ export default function FinancialReconciliationPage() {
           { title: 'Lệch chứng từ', dataIndex: 'chenhLechChungTu', render: (v) => v == null
             ? '—' : <Tag color={v === 0 ? 'green' : 'red'}>{money(v)}</Tag> },
         ]} /> },
-      { key: 'pay', label: `Bảng công (${jobsError ? '—' : proposed.length + unpaid.length} cần xử lý)`, children: <Table size="small" loading={loading}
-        dataSource={jobs} rowKey="id" pagination={{ pageSize: 10 }} columns={[
+      { key: 'pay', label: `Bảng công (${summaryError ? '—' : (totals.congChoDuyet || 0) + (totals.congDaDuyetChuaChi || 0)} cần xử lý)`, children: <Table size="small" loading={loading}
+        dataSource={jobs} rowKey="id" pagination={{ current: pages.pay, pageSize, showSizeChanger: false,
+          total: rowCounts.bangCong || 0,
+          onChange: (page) => setPages((p) => ({ ...p, pay: page })) }} columns={[
           { title: 'Việc / phiếu', render: (_, x) => `#${x.id} / #${x.phieuId}` },
           { title: 'Thợ', dataIndex: 'kyThuatVienId', render: (id) => `#${id}` },
           { title: 'Nội dung', dataIndex: 'moTa' },
@@ -95,9 +101,9 @@ export default function FinancialReconciliationPage() {
           { title: 'Chi trả', dataIndex: 'chiTraLuc', render: (v) => v ? <Tag color="green">Đã chi</Tag> : '—' },
           { title: '', render: (_, x) => <>
             {x.congDeXuat != null && x.congDuyet == null &&
-              <Button size="small" disabled={!!jobsError} onClick={() => open('approve', x)}>Duyệt công</Button>}
+              <Button size="small" disabled={!!summaryError} onClick={() => open('approve', x)}>Duyệt công</Button>}
             {x.congDuyet != null && !x.chiTraLuc &&
-              <Button size="small" disabled={!!jobsError} onClick={() => open('pay', x)}>Ghi chi trả</Button>}
+              <Button size="small" disabled={!!summaryError} onClick={() => open('pay', x)}>Ghi chi trả</Button>}
           </> },
         ]} /> },
     ]} />
