@@ -60,7 +60,7 @@ export default function IncomingInvoicesPanel() {
 
   return <Space direction="vertical" style={{ width: '100%' }}>
     <Alert type="info" showIcon message="Hóa đơn mua vào được đối chiếu với phiếu nhập đã xác nhận"
-      description="Tiền hàng và mã số thuế nhà cung cấp được so với dữ liệu kho. Nếu chênh lệch, hệ thống giữ trạng thái cần kiểm tra và yêu cầu ghi lý do." />
+      description="Đối chiếu số tiền và mã số thuế nhà cung cấp với phiếu nhập, đồng thời kiểm tra chứng từ gốc bên ngoài hệ thống. Cần cập nhật mã số thuế nhà cung cấp trong danh mục trước khi ghi hóa đơn; dữ liệu chênh lệch được giữ ở trạng thái cần kiểm tra và phải ghi lý do." />
     {loadError && <Alert type="error" showIcon message={loadError}
       action={<Button size="small" onClick={load}>Thử lại</Button>} />}
     {detailError && <Alert type="error" showIcon message={detailError} />}

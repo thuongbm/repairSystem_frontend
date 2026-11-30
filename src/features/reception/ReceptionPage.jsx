@@ -410,7 +410,11 @@ export default function ReceptionPage() {
       <Table size="small" style={{ marginTop: 12 }} dataSource={claims} rowKey="id" pagination={{ pageSize: 5 }} columns={[
         { title: 'Mã', dataIndex: 'id', render: (v) => `#${v}` },
         { title: 'Lỗi khách báo', dataIndex: 'loiKhachBao' },
-        { title: 'Trạng thái', dataIndex: 'trangThai', render: (v) => <StatusTag value={v} /> },
+        { title: 'Trạng thái', render: (_, row) => <Space direction="vertical" size={0}>
+          <StatusTag value={row.trangThai} />
+          {row.trangThai === 'TU_CHOI' && row.ketLuan &&
+            <Text type="secondary">{row.ketLuan}</Text>}
+        </Space> },
         { title: 'Lần bảo hành', render: (_, row) => row.pheDuyetLap?.lanThu || '—' },
         { title: 'Phiếu sửa lại', render: (_, row) => row.phieuSuaBaoHanhId
           ? tickets.find((x) => x.id === row.phieuSuaBaoHanhId)?.maPhieu || `#${row.phieuSuaBaoHanhId}`
@@ -711,7 +715,8 @@ export default function ReceptionPage() {
         {!detailLoading && !detailLoadError && detailReadyId === selected.id && <Tabs items={[
           { key: 'operations', label: 'Điều phối · ảnh · hủy phiếu', children: operationsTab },
           { key: 'work', label: 'Công việc sửa chữa', children: <WorkItemsPanel
-            ticketId={selected.id} technicians={technicians} issued={exports} claims={claims} /> },
+            ticketId={selected.id} ticketStatus={selected.trangThai}
+            technicians={technicians} issued={exports} claims={claims} /> },
           { key: 'quote', label: 'Báo giá', children: quoteTab },
           { key: 'finance', label: 'Hóa đơn · thu tiền · bàn giao', children: financeTab },
           { key: 'warranty', label: 'Bảo hành khách', children: warrantyTab },

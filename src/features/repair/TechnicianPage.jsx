@@ -91,6 +91,7 @@ export default function TechnicianPage() {
 
   const refreshSelected = async () => {
     const detail = (await api.getChiTietPhieuSuaChua(selected.id)).data;
+    form.resetFields();
     setSelected(detail);
     setDiagnosis(detail.ketQuaKiemTra || '');
     await reload();
@@ -120,13 +121,18 @@ export default function TechnicianPage() {
   const submit = async (v) => {
     setBusy(true);
     try {
-      await api.capNhatTrangThaiPhieu(selected.id, {
+      const result = await api.capNhatTrangThaiPhieu(selected.id, {
         trangThai: v.trangThai, ghiChu: v.ghiChu || null,
         ketQuaSuaChua: v.trangThai === 'HOAN_THANH' ? v.ketQuaSuaChua : null,
       });
-      message.success('Đã cập nhật phiếu sửa chữa.');
-      setSelected(null);
-      await reload();
+      message.success(result.data?.congViecDaBatDau
+        ? 'Đã bắt đầu sửa và ghi thời điểm bắt đầu công việc.'
+        : selected.trangThai === 'TIEP_NHAN' && v.trangThai === 'DANG_SUA'
+          ? 'Phiếu đã chuyển sang đang sửa. Các thợ được giao bắt đầu việc của mình.'
+          : 'Đã cập nhật phiếu sửa chữa.');
+      if (selected.trangThai === 'TIEP_NHAN' && v.trangThai === 'DANG_SUA')
+        await refreshSelected();
+      else { setSelected(null); await reload(); }
     } catch (e) { message.error(errorText(e)); }
     finally { setBusy(false); }
   };
@@ -167,7 +173,10 @@ export default function TechnicianPage() {
         body: { minHeight: 0, overflowY: 'auto' },
         footer: { flexShrink: 0 },
       }}
-      onOk={() => form.submit()} okText="Lưu trạng thái" confirmLoading={busy}
+      onOk={() => selected?.trangThai === 'TIEP_NHAN'
+        ? submit({ trangThai: 'DANG_SUA' }) : form.submit()}
+      okText={selected?.trangThai === 'TIEP_NHAN' ? 'Bắt đầu sửa' : 'Lưu trạng thái'}
+      confirmLoading={busy}
       okButtonProps={{ disabled: (user?.role === 'technician' && !selected?.laKtvChinh)
         || !(transitions[selected?.trangThai] || []).length ||
         (selected?.trangThai === 'TIEP_NHAN' &&
@@ -206,7 +215,7 @@ export default function TechnicianPage() {
           {selected.trangThai === 'TIEP_NHAN' && <Alert style={{ marginTop: 12 }}
             type={selected.ktvNhanLuc && selected.ketQuaKiemTra && selected.baoGiaMoiNhatTrangThai === 'DA_DUYET' ? 'success' : 'info'}
             showIcon message={`Báo giá mới nhất: ${selected.baoGiaMoiNhatTrangThai || 'Chưa có'}`}
-            description="KTV xác nhận nhận máy và ghi kết quả kiểm tra; lễ tân lập báo giá, khách đồng ý rồi mới bắt đầu sửa." />}
+            description="KTV xác nhận nhận máy và ghi kết quả kiểm tra. Sau khi khách đồng ý báo giá, bấm Bắt đầu sửa; hệ thống tự ghi công việc nếu chưa có." />}
         </Card>
         <Card size="small" title="Linh kiện đã xuất">
           <Table dataSource={issued} rowKey="chiTietXuatKhoId" size="small" pagination={false} columns={[
@@ -215,9 +224,11 @@ export default function TechnicianPage() {
             { title: 'Serial', dataIndex: 'soSerial', render: (v) => v || '—' },
           ]} />
         </Card>
-        <WorkItemsPanel ticketId={selected.id} technicians={technicians} issued={issued} />
+        <WorkItemsPanel key={`${selected.id}-${selected.trangThai}`}
+          ticketId={selected.id} ticketStatus={selected.trangThai}
+          allowSelfCreate={!!selected.laKtvChinh} technicians={technicians} issued={issued} />
         <TicketPhotos key={selected.id} ticketId={selected.id} role={user?.role} ticketStatus={selected.trangThai} />
-        <Form form={form} layout="vertical" onFinish={submit}>
+        {selected.trangThai !== 'TIEP_NHAN' && <Form form={form} layout="vertical" onFinish={submit}>
           <Form.Item name="trangThai" label="Chuyển sang" rules={[{ required: true }]}>
             <Select options={(transitions[selected.trangThai] || []).map((x) => ({ value: x, label: statusLabel(x) }))} />
           </Form.Item>
@@ -227,7 +238,7 @@ export default function TechnicianPage() {
               <Input.TextArea rows={3} maxLength={1000} />
             </Form.Item>}
           </Form.Item>
-        </Form>
+        </Form>}
       </Space>}
     </Modal>
   </Space>;

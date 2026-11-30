@@ -9,7 +9,8 @@ const { Text } = Typography;
 const errorText = (e) => e.response?.data?.message || e.message || 'Thao tác thất bại.';
 const money = (n) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
 
-export default function WorkItemsPanel({ ticketId, technicians = [], issued = [], claims = [] }) {
+export default function WorkItemsPanel({ ticketId, ticketStatus, allowSelfCreate = false,
+  technicians = [], issued = [], claims = [] }) {
   const { user } = useAuth();
   const [createForm] = Form.useForm();
   const [finishForm] = Form.useForm();
@@ -51,33 +52,37 @@ export default function WorkItemsPanel({ ticketId, technicians = [], issued = []
 
   const canAssign = user?.role === 'admin' || user?.role === 'receptionist';
   const canWork = user?.role === 'technician';
+  const canSelfCreate = canWork && allowSelfCreate
+    && ['DANG_SUA', 'CHO_LINH_KIEN'].includes(ticketStatus);
+  const canCreate = canSelfCreate || (canAssign && !['HOAN_THANH', 'DA_TRA', 'HUY'].includes(ticketStatus));
   const availableParts = issued.filter((x) => !rows.some((r) =>
     (r.vatTu || []).includes(x.chiTietXuatKhoId)));
 
   return <Space direction="vertical" style={{ width: '100%' }}>
     <Alert type="info" showIcon message="Theo dõi từng công việc và tiền công"
-      description="Lễ tân hoặc quản lý giao việc; thợ ghi thời gian bắt đầu, kết quả và linh kiện đã dùng. Thợ đề xuất công sau khi hoàn thành; quản lý duyệt và ghi chứng từ chi trả." />
+      description="Với phiếu mới, nút Bắt đầu sửa tự tạo và bắt đầu một việc nếu chưa có; nếu đã giao đúng một việc cho thợ chính, việc đó được bắt đầu. Thợ chính có thể ghi thêm hạng mục kỹ thuật. Thay đổi giá hoặc phạm vi cần báo khách đồng ý; giao thợ khác do lễ tân hoặc quản lý điều phối." />
     {loadError && <Alert type="error" showIcon message={loadError}
       action={<Button size="small" onClick={load}>Thử lại</Button>} />}
-    {canAssign && <Card size="small" title="Giao công việc mới">
+    {canCreate && <Card size="small" title={canSelfCreate ? 'Ghi việc trên phiếu của tôi' : 'Giao công việc mới'}>
       <Form form={createForm} layout="inline" style={{ gap: 8 }} onFinish={(v) => perform(async () => {
         await api.taoCongViecSuaChuaV3({ phieuId: ticketId,
-          phieuBaoHanhId: v.phieuBaoHanhId || null,
-          kyThuatVienId: v.kyThuatVienId, moTa: v.moTa.trim() });
+          phieuBaoHanhId: canSelfCreate ? null : v.phieuBaoHanhId || null,
+          kyThuatVienId: canSelfCreate ? 0 : v.kyThuatVienId, moTa: v.moTa.trim() });
         createForm.resetFields();
-      }, 'Đã giao công việc.')}>
+      }, canSelfCreate ? 'Đã ghi công việc của bạn.' : 'Đã giao công việc.')}>
         <Form.Item name="moTa" rules={[{ required: true, whitespace: true }]}>
           <Input style={{ width: 300 }} maxLength={500} placeholder="Hạng mục cần sửa" />
         </Form.Item>
-        <Form.Item name="kyThuatVienId" rules={[{ required: true }]}>
+        {canAssign && <Form.Item name="kyThuatVienId" rules={[{ required: true }]}>
           <Select style={{ width: 230 }} placeholder="Thợ phụ trách"
             options={technicians.map((x) => ({ value: x.id, label: x.hoTen }))} />
-        </Form.Item>
-        <Form.Item name="phieuBaoHanhId">
+        </Form.Item>}
+        {canAssign && <Form.Item name="phieuBaoHanhId">
           <Select allowClear style={{ width: 175 }} placeholder="Hồ sơ bảo hành"
             options={claims.map((x) => ({ value: x.id, label: `Bảo hành #${x.id}` }))} />
-        </Form.Item>
-        <Button htmlType="submit" type="primary" loading={busy} disabled={!!loadError}>Giao việc</Button>
+        </Form.Item>}
+        <Button htmlType="submit" type="primary" loading={busy} disabled={!!loadError}>
+          {canSelfCreate ? 'Ghi việc' : 'Giao việc'}</Button>
       </Form>
     </Card>}
     <Table size="small" dataSource={loadError ? [] : rows} loading={loading} rowKey="id"
@@ -85,7 +90,8 @@ export default function WorkItemsPanel({ ticketId, technicians = [], issued = []
       pagination={{ pageSize: 8 }} scroll={{ x: 950 }}
       columns={[
         { title: 'Việc sửa', render: (_, x) => <><b>#{x.id} · {x.moTa}</b><br />
-          <Text type="secondary">{technicians.find((t) => t.id === x.kyThuatVienId)?.hoTen || `Thợ #${x.kyThuatVienId}`}</Text>
+          <Text type="secondary">Thợ: {x.tenKyThuatVien || technicians.find((t) => t.id === x.kyThuatVienId)?.hoTen || `#${x.kyThuatVienId}`}</Text>
+          <br /><Text type="secondary">Ghi bởi: {x.tenNguoiGhi || `#${x.taoBoiId}`} · {dayjs(x.taoLuc).format('DD/MM/YYYY HH:mm')}</Text>
           {x.phieuBaoHanhId && <Tag style={{ marginLeft: 8 }}>BH #{x.phieuBaoHanhId}</Tag>}</> },
         { title: 'Thời gian', render: (_, x) => <>
           {x.batDauLuc ? dayjs(x.batDauLuc).format('DD/MM HH:mm') : 'Chưa bắt đầu'}
@@ -93,18 +99,19 @@ export default function WorkItemsPanel({ ticketId, technicians = [], issued = []
         { title: 'Kết quả / vật tư', render: (_, x) => <>{x.ketQua || '—'}
           {(x.vatTu || []).length > 0 && <Text type="secondary"> · Xuất kho: {(x.vatTu || []).join(', ')}</Text>}</> },
         { title: 'Trạng thái', dataIndex: 'trangThai', render: (v) => <StatusTag value={v} /> },
-        ...(user?.role === 'admin' || canWork ? [{ title: 'Tiền công', render: (_, x) => <>
+        ...(user?.role === 'admin' || canWork ? [{ title: 'Tiền công', render: (_, x) =>
+          canWork && !x.laCuaToi ? '—' : <>
           {x.congDeXuat == null ? 'Chưa đề xuất' : `Đề xuất ${money(x.congDeXuat)}`}
           {x.congDuyet != null && <><br />Duyệt {money(x.congDuyet)}</>}
           {x.chiTraLuc && <><br /><Tag color="green">Đã chi {dayjs(x.chiTraLuc).format('DD/MM/YYYY')}</Tag></>}
         </> }] : []),
         { title: '', render: (_, x) => <Space wrap>
-          {canWork && x.trangThai === 'CHO_LAM' &&
+          {canWork && x.laCuaToi && ticketStatus === 'DANG_SUA' && x.trangThai === 'CHO_LAM' &&
             <Button size="small" loading={busy} onClick={() => perform(
               () => api.batDauCongViecV3(x.id), 'Đã bắt đầu việc.')}>Bắt đầu</Button>}
-          {canWork && x.trangThai === 'DANG_LAM' &&
+          {canWork && x.laCuaToi && x.trangThai === 'DANG_LAM' &&
             <Button size="small" onClick={() => setFinishing(x)}>Hoàn thành</Button>}
-          {canWork && x.trangThai === 'HOAN_THANH' && x.congDeXuat == null &&
+          {canWork && x.laCuaToi && x.trangThai === 'HOAN_THANH' && x.congDeXuat == null &&
             <Button size="small" onClick={() => setProposing(x)}>Đề xuất công</Button>}
           {user?.role === 'admin' && x.congDeXuat != null && x.congDuyet == null &&
             <Button size="small" onClick={() => setApproving(x)}>Duyệt công</Button>}

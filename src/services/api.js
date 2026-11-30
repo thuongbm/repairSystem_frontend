@@ -367,8 +367,8 @@ export const api = {
     (await client.post('/v3/chung-tu/dau-ra', payload)).data,
   ghiDieuChinhHoaDonV3: async (id, payload) =>
     (await client.post(`/v3/chung-tu/dau-ra/${id}/dieu-chinh`, payload)).data,
-  getDoiSoatTaiChinhV3: async () =>
-    (await client.get('/v3/chung-tu/doi-soat')).data,
+  getDoiSoatTaiChinhV3: async (params) =>
+    (await client.get('/v3/chung-tu/doi-soat', { params })).data,
   // Danh sách KTV kèm số ca đang làm (Admin, Lễ tân) để phân công khi tiếp nhận
   getKyThuatVienPhanCong: async () => {
     const res = await client.get('/phieu-sua-chua/ky-thuat-vien');
