@@ -48,6 +48,9 @@ const labels = {
   BIEN_BAN: 'Biên bản',
   LUC_TIEP_NHAN: 'Lúc tiếp nhận',
   SAU_SUA: 'Sau sửa chữa',
+  CHUA_CHI: 'Chưa chi trả',
+  DA_CHI: 'Đã chi trả',
+  DA_CHI_TRA: 'Đã chi trả hết',
 };
 
 const colors = {
@@ -62,6 +65,7 @@ const colors = {
   THANH_LY: 'default', THIEU_KIEM_KE: 'red', CACH_LY: 'orange',
   CHO_LAM: 'default', DANG_LAM: 'processing',
   KHOP: 'green', CHENH_LECH: 'red', THIEU_HOA_DON: 'orange',
+  CHUA_CHI: 'orange', DA_CHI: 'green', DA_CHI_TRA: 'green',
 };
 
 export const statusLabel = (value) => labels[value] || value || '—';
