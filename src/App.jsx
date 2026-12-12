@@ -11,6 +11,8 @@ const FinancialReconciliation = lazy(() => import('./features/dashboard/Financia
 const Reception = lazy(() => import('./features/reception/ReceptionPage'));
 const Pricing = lazy(() => import('./features/catalog/PricingPage'));
 const HR = lazy(() => import('./features/staff/StaffPage'));
+const Payroll = lazy(() => import('./features/payroll/PayrollPage'));
+const MyPayroll = lazy(() => import('./features/payroll/MyPayrollPage'));
 const Login = lazy(() => import('./features/auth/LoginPage'));
 const Warehouse = lazy(() => import('./features/inventory/WarehousePage'));
 const Technician = lazy(() => import('./features/repair/TechnicianPage'));
@@ -31,6 +33,7 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['admin', 'technician', 'warehouse', 'receptionist']} />}>
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/my-payroll" element={<MyPayroll />} />
 
               {/* Lễ tân, Kỹ thuật viên & Quản trị viên */}
               <Route element={<ProtectedRoute allowedRoles={['admin', 'receptionist']} />}>
@@ -55,6 +58,7 @@ function App() {
               {/* Quản trị nhân sự (Chỉ Admin) */}
               <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
                 <Route path="/hr" element={<HR />} />
+                <Route path="/payroll" element={<Payroll />} />
                 <Route path="/finance" element={<FinancialReconciliation />} />
               </Route>
             </Route>

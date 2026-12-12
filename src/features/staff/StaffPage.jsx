@@ -11,10 +11,12 @@ import {
   SearchOutlined,
   PhoneOutlined,
   MailOutlined,
-  UserOutlined
+  UserOutlined,
+  DollarOutlined
 } from '@ant-design/icons';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/useAuth';
+import SalaryConfigModal from '../payroll/SalaryConfigModal';
 
 const { Title, Text } = Typography;
 
@@ -69,6 +71,21 @@ const StaffPage = () => {
   const [resetting, setResetting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const [salaryTarget, setSalaryTarget] = useState(null);
+  const [loadingSalaryId, setLoadingSalaryId] = useState(null);
+
+  const openSalaryConfig = async (record) => {
+    setLoadingSalaryId(record.id);
+    try {
+      const res = await api.getCauHinhLuongV3();
+      const matched = (res?.data || []).find((x) => x.nhanVienId === record.id);
+      setSalaryTarget(matched || { nhanVienId: record.id, hoTen: record.hoTen, maNv: record.maNv });
+    } catch {
+      setSalaryTarget({ nhanVienId: record.id, hoTen: record.hoTen, maNv: record.maNv });
+    } finally {
+      setLoadingSalaryId(null);
+    }
+  };
 
   const [form] = Form.useForm();
   const [resetForm] = Form.useForm();
@@ -304,6 +321,22 @@ const StaffPage = () => {
           </Tooltip>
         );
       },
+    },
+    {
+      title: 'Lương',
+      key: 'salary',
+      width: 110,
+      align: 'center',
+      render: (_, record) => (
+        <Button
+          size="small"
+          icon={<DollarOutlined />}
+          loading={loadingSalaryId === record.id}
+          onClick={() => openSalaryConfig(record)}
+        >
+          Cấu hình
+        </Button>
+      ),
     },
   ];
 
@@ -590,6 +623,13 @@ const StaffPage = () => {
           </div>
         </Form>
       </Modal>
+
+      <SalaryConfigModal
+        open={!!salaryTarget}
+        employee={salaryTarget}
+        onCancel={() => setSalaryTarget(null)}
+        onSaved={() => setSalaryTarget(null)}
+      />
     </>
   );
 };

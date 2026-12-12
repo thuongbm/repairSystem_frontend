@@ -9,6 +9,8 @@ import {
   LogoutOutlined,
   UserOutlined,
   GlobalOutlined,
+  WalletOutlined,
+  AccountBookOutlined,
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
@@ -60,10 +62,22 @@ const MainLayout = () => {
       roles: ['admin'],
     },
     {
+      key: 'payroll',
+      icon: <AccountBookOutlined />,
+      label: 'Quản lý lương',
+      roles: ['admin'],
+    },
+    {
       key: 'finance',
       icon: <DollarOutlined />,
       label: 'Đối soát tài chính',
       roles: ['admin'],
+    },
+    {
+      key: 'my-payroll',
+      icon: <WalletOutlined />,
+      label: 'Lương của tôi',
+      roles: ['admin', 'technician', 'warehouse', 'receptionist'],
     },
   ];
 

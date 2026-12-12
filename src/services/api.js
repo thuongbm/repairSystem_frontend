@@ -369,6 +369,33 @@ export const api = {
     (await client.post(`/v3/chung-tu/dau-ra/${id}/dieu-chinh`, payload)).data,
   getDoiSoatTaiChinhV3: async (params) =>
     (await client.get('/v3/chung-tu/doi-soat', { params })).data,
+  // Quản lý lương nhân viên (V3)
+  getCauHinhLuongV3: async () =>
+    (await client.get('/v3/luong/cau-hinh')).data,
+  luuCauHinhLuongV3: async (nhanVienId, payload) =>
+    (await client.put(`/v3/luong/cau-hinh/${nhanVienId}`, payload)).data,
+  getKyLuongV3: async () =>
+    (await client.get('/v3/luong/ky-luong')).data,
+  taoKyLuongV3: async (payload) =>
+    (await client.post('/v3/luong/ky-luong', payload)).data,
+  getChiTietKyLuongV3: async (id) =>
+    (await client.get(`/v3/luong/ky-luong/${id}`)).data,
+  tinhLaiKyLuongV3: async (id) =>
+    (await client.post(`/v3/luong/ky-luong/${id}/tinh-lai`)).data,
+  capNhatPhieuLuongV3: async (phieuLuongId, payload) =>
+    (await client.put(`/v3/luong/phieu-luong/${phieuLuongId}`, payload)).data,
+  duyetKyLuongV3: async (id) =>
+    (await client.post(`/v3/luong/ky-luong/${id}/duyet`)).data,
+  moKhoaKyLuongV3: async (id) =>
+    (await client.post(`/v3/luong/ky-luong/${id}/mo-khoa`)).data,
+  xoaKyLuongV3: async (id) =>
+    (await client.delete(`/v3/luong/ky-luong/${id}`)).data,
+  chiTraPhieuLuongV3: async (phieuLuongId, payload) =>
+    (await client.post(`/v3/luong/phieu-luong/${phieuLuongId}/chi-tra`, payload)).data,
+  chiTraTatCaLuongV3: async (id, payload) =>
+    (await client.post(`/v3/luong/ky-luong/${id}/chi-tra-tat-ca`, payload)).data,
+  getLuongCuaToiV3: async () =>
+    (await client.get('/v3/luong/cua-toi')).data,
   // Danh sách KTV kèm số ca đang làm (Admin, Lễ tân) để phân công khi tiếp nhận
   getKyThuatVienPhanCong: async () => {
     const res = await client.get('/phieu-sua-chua/ky-thuat-vien');
