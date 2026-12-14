@@ -78,10 +78,13 @@ const MainLayout = () => {
       icon: <WalletOutlined />,
       label: 'Lương của tôi',
       roles: ['admin', 'technician', 'warehouse', 'receptionist'],
+      hidden: true,
     },
   ];
 
-  const menuItems = user ? allMenuItems.filter((item) => item.roles.includes(user.role)) : allMenuItems;
+  const menuItems = allMenuItems.filter(
+    (item) => !item.hidden && (!user || item.roles.includes(user.role))
+  );
 
   const handleMenuClick = ({ key }) => {
     if (key === 'dashboard') navigate('/dashboard');
